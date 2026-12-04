@@ -1,0 +1,402 @@
+<script lang="ts">
+	import { deleteInst, getActiveUser } from "$lib/api/launcherService";
+	import { pinInstance } from "$lib/api/cubicApi";
+	import { launcherStore } from "$lib/state/state.svelte";
+	import {
+		fetchAvatarSvg,
+		DEFAULT_AVATAR_SVG,
+	} from "$lib/state/avatarCache.svelte";
+	import type { InstanceDto } from "$lib/types/types";
+	import { t } from "$lib/i18n";
+	import Icon from "$lib/icons/Icon.svelte";
+	import CollapsibleSection from "$lib/components/settings/CollapsibleSection.svelte";
+	import DownloadQueue from "../DownloadQueue/DownloadQueue.svelte";
+	import VirtualList from "$lib/components/layout/VirtualList.svelte";
+	import InstanceItem from "./InstanceItem.svelte";
+	import UserProfile from "./UserProfile.svelte";
+	import DeleteInstanceModal from "./DeleteInstanceModal.svelte";
+	import SidebarContextMenu from "./SidebarContextMenu.svelte";
+
+	interface Props {
+		selectedInstance: InstanceDto | null;
+		onopenquickmenu?: () => void;
+		onopenprofileview?: () => void;
+		onopeneditinstance: (instance: InstanceDto) => void;
+		onopencreateinstance?: () => void;
+		onopenversiondownloader?: () => void;
+		oncollapse?: () => void;
+		onselectinstance?: () => void;
+	}
+
+	let {
+		selectedInstance = $bindable(),
+		onopenquickmenu,
+		onopenprofileview,
+		onopeneditinstance,
+		onopencreateinstance,
+		onopenversiondownloader,
+		oncollapse,
+		onselectinstance,
+	}: Props = $props();
+
+	let showDeleteModal = $state(false);
+	let instanceToActOn = $state<InstanceDto | null>(null);
+	let ctxMenu = $state<ReturnType<typeof SidebarContextMenu> | undefined>();
+
+	let activeUser = $derived(getActiveUser());
+	let username = $derived(activeUser?.username ?? "Steve");
+	let isPremium = $derived(activeUser?.user_type === "Microsoft");
+	let isYggdrasil = $derived(activeUser?.user_type === "Yggdrasil");
+	let userTypeLabel = $derived(
+		isPremium
+			? t("userMenu.premium")
+			: isYggdrasil
+				? t("userMenu.authInjector")
+				: t("userMenu.offline"),
+	);
+
+	let avatarSvg = $state(DEFAULT_AVATAR_SVG);
+
+	$effect(() => {
+		const user = activeUser;
+		if (!user) return;
+
+		let cancelled = false;
+		fetchAvatarSvg(
+			user.uuid,
+			user.user_type,
+			user.yggdrasil_server_url,
+			user.username,
+		).then((svg) => {
+			if (!cancelled) avatarSvg = svg;
+		});
+
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	function openDeleteModal(instance: InstanceDto) {
+		instanceToActOn = instance;
+		showDeleteModal = true;
+	}
+
+	async function handleDelete() {
+		if (!instanceToActOn) return;
+		const ok = await deleteInst(instanceToActOn.uuid);
+		if (ok && selectedInstance?.uuid === instanceToActOn.uuid) {
+			selectedInstance = null;
+		}
+		showDeleteModal = false;
+	}
+
+	function selectInstance(instance: InstanceDto) {
+		selectedInstance =
+			selectedInstance?.uuid === instance.uuid ? null : instance;
+		onselectinstance?.();
+	}
+</script>
+
+<aside class="sidebar">
+	<div class="sidebar-header" data-tutorial="sidebar-header">
+		<h1 class="sidebar-title">CUBICLAUNCHER</h1>
+	</div>
+
+	<div class="sidebar-content">
+		<div
+			class="instances-section"
+			role="region"
+			aria-label={t("sidebar.yourInstances")}
+			oncontextmenu={(e) => ctxMenu?.openContextMenu(e)}
+		>
+			<span class="section-label">{t("sidebar.yourInstances")}</span>
+			<div class="instance-list" data-tutorial="instance-list">
+				{#if launcherStore.loadedInstances.length === 0}
+					<div class="empty-instances">
+						{t("sidebar.noInstances")}
+					</div>
+				{:else}
+					<VirtualList
+						items={launcherStore.loadedInstances}
+						itemHeight={52}
+						itemHeightVar="--sidebar-row-height"
+						keyFn={(i) => i.uuid}
+						hideScrollbar={true}
+					>
+						{#snippet children(instance)}
+							<InstanceItem
+								{instance}
+								selected={selectedInstance?.uuid ===
+									instance.uuid}
+								onselect={() => selectInstance(instance)}
+								onedit={() => onopeneditinstance?.(instance)}
+								ondelete={() => openDeleteModal(instance)}
+							/>
+						{/snippet}
+					</VirtualList>
+				{/if}
+			</div>
+		</div>
+	</div>
+
+	<div class="sidebar-sections">
+		<DownloadQueue />
+
+		<div class="section-full">
+			<CollapsibleSection
+				title={t("sidebar.tools")}
+				iconName="nav:sliders"
+				storageKey="sidebar-tools"
+			>
+				<div class="tools-group" data-tutorial="tools-group">
+					<button
+						type="button"
+						class="tools-btn"
+						onclick={onopencreateinstance}
+						data-tutorial="create-instance"
+					>
+						<Icon name="nav:create" size={14} />
+						{t("sidebar.createInstance")}
+					</button>
+					<button
+						type="button"
+						class="tools-btn"
+						onclick={onopenversiondownloader}
+						data-tutorial="download-versions"
+					>
+						<Icon name="ui:download" size={14} />
+						{t("sidebar.downloadVersions")}
+					</button>
+					<button
+						type="button"
+						class="tools-btn"
+						onclick={onopenquickmenu}
+						data-tutorial="settings"
+					>
+						<Icon name="nav:settings" size={14} />
+						{t("sidebar.settings")}
+					</button>
+				</div>
+			</CollapsibleSection>
+		</div>
+
+		<div data-tutorial="user-profile">
+			<UserProfile
+				{username}
+				{avatarSvg}
+				{isPremium}
+				{userTypeLabel}
+				onclick={() => onopenprofileview?.()}
+			/>
+		</div>
+	</div>
+
+	<button
+		type="button"
+		class="collapse-btn"
+		onclick={oncollapse}
+		title={t("sidebar.collapse")}
+	>
+		<Icon name="ui:chevron-left" size={14} />
+	</button>
+</aside>
+
+<DeleteInstanceModal
+	bind:open={showDeleteModal}
+	instanceName={instanceToActOn?.name ?? ""}
+	onconfirm={handleDelete}
+/>
+
+<SidebarContextMenu
+	bind:this={ctxMenu}
+	onedit={(instance) => onopeneditinstance?.(instance)}
+	ondelete={(instance) => openDeleteModal(instance)}
+	onpin={async (instance, pinned) => await pinInstance(instance.uuid, pinned)}
+/>
+
+<style>
+	.sidebar-title {
+		font-size: var(--sidebar-title-size, 0.9rem);
+		font-weight: var(--font-weight-bold);
+	}
+
+	.sidebar {
+		width: var(--sidebar-width);
+		flex-shrink: 0;
+		background: var(--bg-sidebar-gradient, var(--bg-sidebar));
+		border-right: 1px solid var(--border);
+		display: flex;
+		flex-direction: column;
+		padding: var(--sidebar-padding-top, 14px) var(--sidebar-padding-x, 12px)
+			0;
+		z-index: 10;
+		user-select: none;
+		position: relative;
+	}
+
+	.sidebar-header {
+		padding-bottom: 10px;
+		margin-bottom: 6px;
+		border-bottom: 1px solid var(--border);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.sidebar-header h1 {
+		font-size: 0.65rem;
+		font-weight: 700;
+		letter-spacing: 2px;
+		text-transform: uppercase;
+		color: var(--text-secondary);
+	}
+
+	.collapse-btn {
+		position: absolute;
+		right: -12px;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 11;
+		background: var(--bg-sidebar);
+		border: 1px solid var(--border);
+		color: var(--text-secondary);
+		border-radius: var(--border-radius-sm);
+		box-shadow: var(--shadow-indicator);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 28px;
+		padding: 0;
+		transition:
+			background 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.collapse-btn:hover {
+		background: var(--bg-item-active);
+		color: var(--text-primary);
+	}
+
+	.section-label {
+		font-size: 0.65rem;
+		font-weight: 700;
+		color: var(--text-secondary);
+		text-transform: uppercase;
+		letter-spacing: 1.5px;
+		margin-bottom: 6px;
+		display: block;
+	}
+
+	.sidebar-content {
+		flex: 1;
+		overflow: hidden;
+		min-height: 0;
+		padding: 4px 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.instances-section {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.empty-instances {
+		padding: 10px;
+		font-size: 0.8rem;
+		color: var(--text-muted);
+		text-align: center;
+		border: 1px dashed var(--border);
+		border-radius: var(--border-radius);
+		margin-top: 4px;
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.instance-list {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		padding: 2px;
+		overflow: hidden;
+	}
+
+	.sidebar-sections {
+		border: 1px solid var(--border-color);
+		border-radius: var(--border-radius-sm);
+		overflow: hidden;
+		width: calc(100% + 2 * var(--sidebar-padding-x, 12px));
+		margin-left: calc(-1 * var(--sidebar-padding-x, 12px));
+		margin-right: calc(-1 * var(--sidebar-padding-x, 12px));
+	}
+
+	.sidebar-sections .section-full {
+		margin: 0;
+		width: auto;
+	}
+
+	.sidebar-sections .section-full :global(.cs-root) {
+		background: transparent;
+		border: none;
+		border-bottom: 1px solid var(--border);
+	}
+
+	:global(.tools-group) {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		width: 100%;
+	}
+
+	.tools-btn {
+		background: transparent;
+		border: 1px solid var(--border);
+		color: var(--text-secondary);
+		padding: 5px 8px;
+		border-radius: var(--border-radius-sm);
+		font-size: 0.7rem;
+		font-weight: 500;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		width: 100%;
+		transition:
+			background 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.tools-btn:hover {
+		background: var(--bg-item-active);
+		color: var(--text-primary);
+	}
+
+	.tools-btn :global(.icon-svg) {
+		flex-shrink: 0;
+	}
+
+	@media (max-width: 650px) {
+		.sidebar {
+			width: var(--sidebar-compact-width);
+			padding: 15px 10px;
+		}
+
+		.sidebar-header h1,
+		.tools-btn {
+			display: none;
+		}
+
+		.sidebar-sections {
+			margin-left: -10px;
+			margin-right: -10px;
+			width: calc(100% + 20px);
+		}
+	}
+</style>
