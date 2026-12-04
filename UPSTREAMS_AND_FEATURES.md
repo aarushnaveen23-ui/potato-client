@@ -1,27 +1,29 @@
 # Upstreams, features, and redistribution notes
 
-## Launcher engine
+## Launcher engine included
 
-This repository uses **CubicLauncher v36.0.1**, pinned as a Git submodule at:
+The launcher source is based on **CubicLauncher v36.0.1**:
 
-- Repository: https://github.com/CubicLauncherDevs/CubicLauncher
+- Upstream: https://github.com/CubicLauncherDevs/CubicLauncher
 - Release: https://github.com/CubicLauncherDevs/CubicLauncher/releases/tag/v36.0.1
-- Commit: `bc7acffa0bff03bf8f1d9a65fc13d60ec1cdb999`
-- License: GNU GPL-3.0
+- Pinned commit: `bc7acffa0bff03bf8f1d9a65fc13d60ec1cdb999`
+- License: GNU GPL-3.0-only
 
-The source is not copied into this repository as a second independent codebase; the exact upstream revision is linked at `upstream/CubicLauncher`. Clone with `--recurse-submodules` to check it out.
+The full source files are vendored under `launcher-source/` by the repository's GitHub Actions workflow. The upstream license and notices are preserved there.
 
-## Potato Client overlay
+## Potato Client changes
 
-- Gold/amber on charcoal palette.
-- Potato Client branded theme variables and focus/hover styling.
-- Original Potato Client SVG mark.
-- Windows build helper and GitHub Actions workflow.
+- Potato Client Minecraft product name and Tauri application identifier.
+- Gold/amber on charcoal theme.
+- Potato Client SVG brand mark.
+- Windows NSIS build helper and GitHub Actions build.
+
+The chosen engine documents Microsoft and offline profiles, isolated instances, vanilla and major mod-loader support, mods/resource packs/shaders, modpack import, Java management, worlds and per-instance server lists. Actual availability depends on the pinned engine version and environment.
 
 ## Other launchers reviewed
 
-Fast Client, Lunar Client, SKlauncher, Arctic Launcher, and Dawn Launcher were considered only for feature inspiration. This repo does not copy proprietary code or artwork. The previously supplied Dawn archive did not include a redistribution license, so its code is deliberately not included in this public repository.
+Fast Client, Lunar Client, SKlauncher, Arctic Launcher and Dawn Launcher were considered for feature inspiration only. This repository does not include proprietary source code or artwork from them. The previously supplied Dawn archive did not contain a redistribution license, so none of its code or assets are copied here.
 
-## Feature expectations
+## License
 
-The selected CubicLauncher engine documents support for Microsoft and offline profiles, isolated instances, vanilla and major mod-loader installation, mods/resource packs/shaders, modpack import, Java management, worlds and server lists. Actual compatibility depends on the upstream version and local environment; this repository does not claim that every account, version, server, or mod flow has been tested here.
+The upstream launcher is GPL-3.0-only. Retain the original `LICENSE`, copyright notices, and attribution when modifying or redistributing its source.

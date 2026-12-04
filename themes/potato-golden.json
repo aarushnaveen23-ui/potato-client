@@ -3,7 +3,7 @@
   "author": "Potato Client",
   "version": "1.0",
   "type": "builtin",
-  "bg_image": "/themes/potato-golden/dark.webp",
+  "bg_image": "/themes/dark/dark.webp",
   "bg_image_blur": 5.0,
   "bg_image_opacity": 0.16,
   "variables": {

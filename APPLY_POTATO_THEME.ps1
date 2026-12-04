@@ -3,26 +3,41 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$engine = Join-Path $RepositoryRoot "upstream\CubicLauncher"
-$themeDir = Join-Path $engine "static\themes\potato-golden"
-$sourceBackground = Join-Path $engine "static\themes\dark\dark.webp"
-$sourceTheme = Join-Path $RepositoryRoot "themes\potato-golden.json"
-$sourceLogo = Join-Path $RepositoryRoot "assets\potato-client-mark.svg"
+$engine = Join-Path $RepositoryRoot "launcher-source"
+$themeSource = Join-Path $RepositoryRoot "themes\potato-golden.json"
+$logoSource = Join-Path $RepositoryRoot "assets\potato-client-mark.svg"
 
 if (-not (Test-Path (Join-Path $engine "package.json"))) {
-  throw "CubicLauncher submodule is missing. Run: git submodule update --init --recursive"
+  throw "The full launcher source folder is missing. Wait for the GitHub source-vendoring workflow to complete."
 }
-if (-not (Test-Path $sourceTheme)) { throw "Missing theme file: $sourceTheme" }
-if (-not (Test-Path $sourceLogo)) { throw "Missing Potato Client logo: $sourceLogo" }
-if (-not (Test-Path $sourceBackground)) { throw "Upstream dark theme background was not found: $sourceBackground" }
+if (-not (Test-Path $themeSource)) { throw "Missing Potato Golden theme file: $themeSource" }
+if (-not (Test-Path $logoSource)) { throw "Missing Potato Client logo: $logoSource" }
 
+$themeDir = Join-Path $engine "static\themes\dark"
+$imagesDir = Join-Path $engine "static\images"
 New-Item -ItemType Directory -Force -Path $themeDir | Out-Null
-Copy-Item -Force $sourceTheme (Join-Path $themeDir "potato-golden.json")
-Copy-Item -Force $sourceBackground (Join-Path $themeDir "dark.webp")
+New-Item -ItemType Directory -Force -Path $imagesDir | Out-Null
 
-$logoDir = Join-Path $engine "static\images"
-New-Item -ItemType Directory -Force -Path $logoDir | Out-Null
-Copy-Item -Force $sourceLogo (Join-Path $logoDir "potato-client-mark.svg")
+$theme = Get-Content -LiteralPath $themeSource -Raw | ConvertFrom-Json
+$theme.bg_image = "/themes/dark/dark.webp"
+$theme.name = "Potato Client Golden"
+$theme.author = "Potato Client"
+$theme | ConvertTo-Json -Depth 50 | Set-Content -LiteralPath (Join-Path $themeDir "dark.json") -Encoding utf8
+Copy-Item -LiteralPath $logoSource -Destination (Join-Path $imagesDir "potato-client-mark.svg") -Force
 
-Write-Host "Potato Golden theme installed into the CubicLauncher submodule." -ForegroundColor Green
-Write-Host "Open the launcher theme selector and choose 'Potato Client Golden'."
+$managerPath = Join-Path $engine "src\lib\api\themeManager.ts"
+if (Test-Path $managerPath) {
+  $manager = Get-Content -LiteralPath $managerPath -Raw
+  $manager = $manager -replace 'name:\s*"Dark"', 'name: "Potato Client Golden"'
+  Set-Content -LiteralPath $managerPath -Value $manager -Encoding utf8
+}
+
+$configPath = Join-Path $engine "src-tauri\tauri.conf.json"
+if (Test-Path $configPath) {
+  $config = Get-Content -LiteralPath $configPath -Raw
+  $config = $config -replace '"productName"\s*:\s*"[^"]+"', '"productName": "Potato Client Minecraft"'
+  $config = $config -replace '"identifier"\s*:\s*"[^"]+"', '"identifier": "com.potatoclient.minecraft"'
+  Set-Content -LiteralPath $configPath -Value $config -Encoding utf8
+}
+
+Write-Host "Potato Client Golden theme and logo applied." -ForegroundColor Green

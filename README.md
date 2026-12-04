@@ -1,49 +1,51 @@
 # Potato Client Minecraft — Golden Edition
 
-A public Potato-themed Minecraft Java launcher source workspace.
+This repository contains the full Potato Client Minecraft Java launcher source.
 
-## Source layout
+## Full source code
 
-- `upstream/CubicLauncher` is a Git submodule pinned to **CubicLauncher v36.0.1** (commit `bc7acffa0bff03bf8f1d9a65fc13d60ec1cdb999`).
-- `themes/potato-golden.json` contains the Potato Golden theme overlay.
-- `assets/potato-client-mark.svg` is the original Potato Client mark used by the theme.
-- `APPLY_POTATO_THEME.ps1` installs the theme overlay into the checked-out engine.
-- `BUILD_WINDOWS.bat` applies the theme, verifies tools, and builds the Windows NSIS installer.
-- `.github/workflows/build-windows.yml` runs a Windows installer build in GitHub Actions.
+The complete launcher engine is stored directly in **`launcher-source/`** (SvelteKit UI, Rust/Tauri backend, crates, tests, assets, configuration, and licences). It is no longer intended to be a submodule-only project.
 
-## Clone correctly
+The source is based on CubicLauncher v36.0.1 and retains its GPL-3.0 notices. The first source-vendoring workflow checks out the pinned upstream revision, copies every tracked project file into `launcher-source/`, removes the submodule pointer, and commits the full source tree back to this repository.
 
-The launcher engine is a submodule. Use:
+## Clone
 
 ```powershell
-git clone --recurse-submodules https://github.com/aarushnaveen23-ui/potato-client.git
+git clone https://github.com/aarushnaveen23-ui/potato-client.git
 cd potato-client
 ```
 
-If you already cloned without submodules:
+## Build the Windows installer
+
+Requirements:
+- Bun 1.4.4 or compatible
+- Rust stable with the MSVC toolchain
+- Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK
+
+After `launcher-source/` appears in the repository, double-click `BUILD_WINDOWS.bat`.
+
+The installer is produced under:
+
+`launcher-source\src-tauri\target\release\bundle\nsis\`
+
+Or run the following from the repository root:
 
 ```powershell
-git submodule update --init --recursive
+powershell -NoProfile -ExecutionPolicy Bypass -File .\APPLY_POTATO_THEME.ps1
+cd launcher-source
+bun install --frozen-lockfile
+bun run check
+bun run build
+bun run tauri build --bundles nsis
 ```
 
-## Build on Windows 10/11
+## Current status
 
-Install:
-1. [Bun](https://bun.sh/)
-2. [Rust stable with the MSVC toolchain](https://rustup.rs/)
-3. Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK.
-
-Then double-click `BUILD_WINDOWS.bat`, or run it from the repo root. The installer is produced by Tauri under:
-
-`upstream\CubicLauncher\src-tauri\target\release\bundle\nsis\`
-
-## Important status
-
-- This repository currently links the GPL-licensed launcher engine as a pinned Git submodule; the full upstream source is browsable in that submodule and checked out when cloning recursively.
-- The Potato Golden theme is an overlay, not a separate Minecraft game engine.
-- A successful source checkout or static check does not prove Microsoft authentication, Minecraft ownership checks, every mod loader, or every game version. Test those features on Windows before relying on them.
-- No prebuilt `.exe` is included in this repository yet.
+- Full launcher source is being copied into this repository by GitHub Actions.
+- The Potato Golden theme and Potato Client logo are included in the repository and applied to the launcher source during build.
+- The GitHub Actions workflow checks the source, builds the frontend, and attempts a Windows NSIS installer.
+- A successful source upload or frontend check does not by itself prove Microsoft sign-in, Minecraft entitlement, every game version, or every mod-loader flow. Those require testing on Windows with a valid Microsoft/Minecraft account.
 
 ## License and attribution
 
-CubicLauncher is licensed under **GNU GPL-3.0**. Its source and notices remain in the linked upstream repository. See [CubicLauncher v36.0.1](https://github.com/CubicLauncherDevs/CubicLauncher/tree/v36.0.1) and [the GPL-3.0 license](https://www.gnu.org/licenses/gpl-3.0.en.html). The Potato theme overlay in this repository is provided under GPL-3.0-or-later.
+CubicLauncher source is licensed under GNU GPL-3.0. Keep its `LICENSE` file, copyright notices, and source attribution when modifying or redistributing it. The Potato theme and brand overlay are also provided under GPL-3.0-or-later. See `UPSTREAMS_AND_FEATURES.md`.

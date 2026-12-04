@@ -3,7 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 title Potato Client Minecraft - Windows Build
 
-set "ENGINE=%CD%\upstream\CubicLauncher"
+set "ENGINE=%~dp0launcher-source"
 
 echo ==========================================================
 echo       POTATO CLIENT MINECRAFT - WINDOWS BUILD
@@ -11,8 +11,9 @@ echo ==========================================================
 echo.
 
 if not exist "%ENGINE%\package.json" (
-  echo [ERROR] Launcher engine submodule is missing.
-  echo Run: git submodule update --init --recursive
+  echo [ERROR] Full launcher source is not here yet.
+  echo Open GitHub Actions and wait for "Vendor Full Launcher Source" to finish.
+  echo Then download or clone the repository again.
   pause
   exit /b 1
 )
@@ -31,12 +32,12 @@ if errorlevel 1 (
 )
 where rustc >nul 2>nul
 if errorlevel 1 (
-  echo [ERROR] rustc was not found. Reopen the terminal after Rust installation.
+  echo [ERROR] rustc is missing. Reopen the terminal after Rust installation.
   pause
   exit /b 1
 )
 
-echo [1/5] Applying Potato Golden theme...
+echo [1/5] Applying Potato Client Golden theme...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0APPLY_POTATO_THEME.ps1"
 if errorlevel 1 goto failed
 
@@ -49,7 +50,7 @@ call bun install --frozen-lockfile
 if errorlevel 1 goto failed_engine
 
 echo.
-echo [3/5] Running Svelte / TypeScript checks...
+echo [3/5] Checking Svelte and TypeScript...
 call bun run check
 if errorlevel 1 goto failed_engine
 

@@ -1,0 +1,95 @@
+name: Vendor Full Launcher Source and Build Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vendor-full-source.yml"
+      - ".gitmodules"
+      - "VENDOR_FULL_SOURCE.ps1"
+      - "APPLY_POTATO_THEME.ps1"
+      - "BUILD_WINDOWS.bat"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository and pinned launcher source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "launcher-source/src-tauri -> launcher-source/src-tauri/target"
+
+      - name: Copy the complete engine into the repository
+        shell: pwsh
+        run: |
+          ./VENDOR_FULL_SOURCE.ps1
+          if (Test-Path "upstream/CubicLauncher") {
+            git rm -f upstream/CubicLauncher
+          }
+          if (Test-Path ".gitmodules") {
+            Remove-Item ".gitmodules" -Force
+          }
+          if (Test-Path "upstream") {
+            Remove-Item "upstream" -Recurse -Force
+          }
+          git add -A
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Vendor full Potato Client launcher source"
+            if ($LASTEXITCODE -ne 0) { throw "Could not create source-vendoring commit." }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw "Could not push full launcher source to main." }
+          } else {
+            Write-Host "No new source-vendoring changes to commit."
+          }
+
+      - name: Apply Potato Client Golden theme
+        shell: pwsh
+        run: ./APPLY_POTATO_THEME.ps1
+
+      - name: Install frontend dependencies
+        working-directory: launcher-source
+        run: bun install --frozen-lockfile
+
+      - name: Check Svelte and TypeScript
+        working-directory: launcher-source
+        run: bun run check
+
+      - name: Build frontend
+        working-directory: launcher-source
+        run: bun run build
+
+      - name: Build Windows NSIS installer
+        working-directory: launcher-source
+        run: bun run tauri build --bundles nsis
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Potato-Client-Windows-Installer
+          path: launcher-source/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
