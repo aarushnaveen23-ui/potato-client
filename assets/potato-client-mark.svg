@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Potato Client mark">
+  <defs>
+    <linearGradient id="potato" x1="18" y1="20" x2="110" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe49a"/>
+      <stop offset=".52" stop-color="#d99a37"/>
+      <stop offset="1" stop-color="#8d4d20"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="38" y1="4" x2="90" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff1ae"/>
+      <stop offset="1" stop-color="#d79a25"/>
+    </linearGradient>
+  </defs>
+  <path d="M21 55 12 40l21 2 8-24 22 16 22-16 8 24 21-2-9 15" fill="url(#gold)" stroke="#704016" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 55c-9 12-10 31-2 46 9 17 28 21 46 20 24-1 44-10 48-30 4-19-5-40-19-48-19-11-58-8-73 12Z" fill="url(#potato)" stroke="#6e3d1e" stroke-width="5"/>
+  <path d="M42 80c5-6 11-6 16 0M72 80c5-6 11-6 16 0" fill="none" stroke="#422814" stroke-width="5" stroke-linecap="round"/>
+  <path d="M54 99c7 7 15 7 22 0" fill="none" stroke="#422814" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="32" cy="91" r="4" fill="#9b5c2c" opacity=".6"/>
+  <circle cx="98" cy="92" r="4" fill="#9b5c2c" opacity=".6"/>
+</svg>
